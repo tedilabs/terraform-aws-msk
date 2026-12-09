@@ -56,9 +56,10 @@ variable "cluster_configuration" {
   nullable    = true
 
   validation {
-    condition = (var.cluster_configuration != null
-      ? can(regex("^arn:aws[a-z-]*:kafka:[a-z0-9-]+:[0-9]{12}:configuration/[^/]+/.+$", var.cluster_configuration))
-      : true
+    condition = var.cluster_configuration == null || try(
+      provider::aws::arn_parse(var.cluster_configuration).service == "kafka" &&
+      can(regex("^configuration/[^/]+/.+$", provider::aws::arn_parse(var.cluster_configuration).resource)),
+      false,
     )
     error_message = "`cluster_configuration` must be the ARN of an MSK configuration."
   }
