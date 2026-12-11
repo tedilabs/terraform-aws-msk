@@ -308,9 +308,9 @@ variable "broker_storage" {
     (Optional) `provisioned_throughput` - The configuration for provisioned throughput of the EBS volume. `provisioned_throughput` is defined below.
       (Optional) `enabled` - Whether provisioned throughput is enabled or not. You can specify the provisioned throughput rate in MiB per second for clusters whose brokers are of type `kafka.m5.4xlarge` or larger and if the storage volume is 10 GiB or greater. Defaults to `false`.
       (Optional) `throughput` - Throughput value of the EBS volumes for the data drive on each kafka broker node in MiB per second. The minimum value is `250`. The maximum value varies between broker type.
-    (Optional) `autoscaling` - The configuration for automatic scaling of the broker storage with Application Auto Scaling. MSK grows the storage of every broker by the larger of 10 GiB or 10% of the current size when the `KafkaBrokerStorageUtilization` metric reaches the target. The storage never shrinks, and a scaling action can occur only once every six hours. `autoscaling` is defined below.
+    (Optional) `autoscaling` - The configuration for automatic scaling of the broker storage with Application Auto Scaling. MSK grows the storage of every broker by the larger of 10 GiB or 10% of the current size when the `KafkaBrokerStorageUtilization` metric reaches the target. The storage never shrinks, and a scaling action can occur only once every six hours. Not available in the Asia Pacific (Osaka), Africa (Cape Town) and Asia Pacific (Malaysia) regions. `autoscaling` is defined below.
       (Optional) `enabled` - Whether to enable automatic scaling of the broker storage. Not supported on Express brokers (`express.*` broker instance types). Defaults to `false`.
-      (Optional) `max_volume_size` - The maximum size in GiB that automatic scaling can grow the storage of each broker to. Must be between `volume_size` and `16384`. Required if `enabled` is `true`.
+      (Optional) `max_volume_size` - The maximum size in GiB that automatic scaling can grow the storage of each broker to. Must be a whole number between `volume_size` and `16384`. Required if `enabled` is `true`.
       (Optional) `target_utilization` - The storage utilization in percent that triggers a scaling action. Valid values are between `10` and `80`. AWS recommends between `50` and `60`. Defaults to `60`.
   EOF
   type = object({
@@ -345,6 +345,13 @@ variable "broker_storage" {
   validation {
     condition     = !var.broker_storage.autoscaling.enabled || var.broker_storage.autoscaling.max_volume_size != null
     error_message = "`autoscaling.max_volume_size` is required when `autoscaling.enabled` is `true`."
+  }
+  validation {
+    condition = (var.broker_storage.autoscaling.enabled && var.broker_storage.autoscaling.max_volume_size != null
+      ? floor(var.broker_storage.autoscaling.max_volume_size) == var.broker_storage.autoscaling.max_volume_size
+      : true
+    )
+    error_message = "`autoscaling.max_volume_size` must be a whole number."
   }
   validation {
     condition = (var.broker_storage.autoscaling.enabled && var.broker_storage.autoscaling.max_volume_size != null

@@ -2,46 +2,54 @@
 # Storage Autoscaling for MSK Cluster
 ###################################################
 
-resource "aws_appautoscaling_target" "storage" {
+locals {
+  storage_autoscaling_policy_name = "${var.name}-storage-autoscaling"
+}
+
+module "storage_autoscaling" {
+  source  = "tedilabs/misc/aws//modules/scalable-target"
+  version = "~> 0.14.0"
+
   count = var.broker_storage.autoscaling.enabled ? 1 : 0
 
   region = var.region
+
+  name = var.name
 
   service_namespace  = "kafka"
   resource_id        = aws_msk_cluster.this.arn
   scalable_dimension = "kafka:broker-storage:VolumeSize"
 
-  # MSK grows the storage only, so the minimum capacity has no effect.
+  # Application Auto Scaling raises the storage to the minimum capacity when the
+  # target is registered or updated. `1` is the minimum storage per broker, so it
+  # never grows the storage. MSK grows the storage only, so the minimum capacity
+  # has no other effect.
   min_capacity = 1
   max_capacity = var.broker_storage.autoscaling.max_volume_size
 
+  target_tracking_policies = [{
+    name         = local.storage_autoscaling_policy_name
+    target_value = var.broker_storage.autoscaling.target_utilization
+    predefined_metric = {
+      type = "KafkaBrokerStorageUtilization"
+    }
+    # MSK does not support decreasing the size of broker storage.
+    scale_in = {
+      enabled = false
+    }
+  }]
+
+  resource_group = {
+    enabled = false
+  }
+  module_tags_enabled = false
+
   tags = merge(
-    {
-      "Name" = local.metadata.name
-    },
     local.module_tags,
     var.tags,
   )
-}
 
-resource "aws_appautoscaling_policy" "storage" {
-  count = var.broker_storage.autoscaling.enabled ? 1 : 0
-
-  region = var.region
-
-  name               = "${var.name}-storage-autoscaling"
-  policy_type        = "TargetTrackingScaling"
-  service_namespace  = aws_appautoscaling_target.storage[0].service_namespace
-  resource_id        = aws_appautoscaling_target.storage[0].resource_id
-  scalable_dimension = aws_appautoscaling_target.storage[0].scalable_dimension
-
-  target_tracking_scaling_policy_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "KafkaBrokerStorageUtilization"
-    }
-
-    target_value = var.broker_storage.autoscaling.target_utilization
-    # MSK does not support decreasing the size of broker storage.
-    disable_scale_in = true
+  telemetry = {
+    enabled = false
   }
 }
