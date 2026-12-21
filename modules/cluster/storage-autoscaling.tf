@@ -27,6 +27,10 @@ module "storage_autoscaling" {
   min_capacity = 1
   max_capacity = var.broker_storage.autoscaling.max_volume_size
 
+  suspension = {
+    scale_out = var.broker_storage.autoscaling.suspension.scale_out
+  }
+
   target_tracking_policies = [{
     name         = local.storage_autoscaling_policy_name
     target_value = var.broker_storage.autoscaling.target_utilization
@@ -36,6 +40,9 @@ module "storage_autoscaling" {
     # MSK does not support decreasing the size of broker storage.
     scale_in = {
       enabled = false
+    }
+    scale_out = {
+      cooldown_period = var.broker_storage.autoscaling.scale_out_cooldown
     }
   }]
 

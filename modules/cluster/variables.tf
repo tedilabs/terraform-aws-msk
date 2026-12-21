@@ -312,6 +312,9 @@ variable "broker_storage" {
       (Optional) `enabled` - Whether to enable automatic scaling of the broker storage. Not supported on Express brokers (`express.*` broker instance types). Defaults to `false`.
       (Optional) `max_volume_size` - The maximum size in GiB that automatic scaling can grow the storage of each broker to. Must be a whole number between `volume_size` and `16384`. Required if `enabled` is `true`.
       (Optional) `target_utilization` - The storage utilization in percent that triggers a scaling action. Valid values are between `10` and `80`. AWS recommends between `50` and `60`. Defaults to `60`.
+      (Optional) `scale_out_cooldown` - The amount of time, in seconds, to wait for the storage added by a scaling action to take effect before the next scaling action. MSK still allows a scaling action only once every six hours. If not provided, the default of Application Auto Scaling is used.
+      (Optional) `suspension` - The configuration to suspend automatic scaling of the broker storage, for example during maintenance or an incident. `suspension` as defined below.
+        (Optional) `scale_out` - Whether to suspend the scaling actions that grow the storage. Defaults to `false`.
   EOF
   type = object({
     volume_size = optional(number, 1000)
@@ -323,6 +326,10 @@ variable "broker_storage" {
       enabled            = optional(bool, false)
       max_volume_size    = optional(number)
       target_utilization = optional(number, 60)
+      scale_out_cooldown = optional(number)
+      suspension = optional(object({
+        scale_out = optional(bool, false)
+      }), {})
     }), {})
   })
   default  = {}

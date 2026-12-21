@@ -122,6 +122,10 @@ output "broker_storage" {
         enabled            = var.broker_storage.autoscaling.enabled
         max_volume_size    = one(module.storage_autoscaling[*].max_capacity)
         target_utilization = one(module.storage_autoscaling[*].target_tracking_policies[local.storage_autoscaling_policy_name].target_value)
+        scale_out_cooldown = one(module.storage_autoscaling[*].target_tracking_policies[local.storage_autoscaling_policy_name].scale_out.cooldown_period)
+        suspension = {
+          scale_out = one(module.storage_autoscaling[*].suspension.scale_out)
+        }
       }
     }
     : null
