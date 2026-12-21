@@ -120,8 +120,12 @@ output "broker_storage" {
       }
       autoscaling = {
         enabled            = var.broker_storage.autoscaling.enabled
-        max_volume_size    = one(aws_appautoscaling_target.storage[*].max_capacity)
-        target_utilization = one(aws_appautoscaling_policy.storage[*].target_tracking_scaling_policy_configuration[0].target_value)
+        max_volume_size    = one(module.storage_autoscaling[*].max_capacity)
+        target_utilization = one(module.storage_autoscaling[*].target_tracking_policies[local.storage_autoscaling_policy_name].target_value)
+        scale_out_cooldown = one(module.storage_autoscaling[*].target_tracking_policies[local.storage_autoscaling_policy_name].scale_out.cooldown_period)
+        suspension = {
+          scale_out = one(module.storage_autoscaling[*].suspension.scale_out)
+        }
       }
     }
     : null
