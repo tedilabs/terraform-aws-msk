@@ -350,10 +350,6 @@ variable "broker_storage" {
     error_message = "Valid value for `throughput` is at least `250`."
   }
   validation {
-    condition     = !var.broker_storage.autoscaling.enabled || var.broker_storage.autoscaling.max_volume_size != null
-    error_message = "`autoscaling.max_volume_size` is required when `autoscaling.enabled` is `true`."
-  }
-  validation {
     condition = (var.broker_storage.autoscaling.enabled && var.broker_storage.autoscaling.max_volume_size != null
       ? floor(var.broker_storage.autoscaling.max_volume_size) == var.broker_storage.autoscaling.max_volume_size
       : true
