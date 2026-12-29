@@ -19,7 +19,7 @@ resource "random_password" "this" {
 # TODO: Create an independent module for scram-users
 module "secret" {
   source  = "tedilabs/secret/aws//modules/secrets-manager-secret"
-  version = "~> 0.8.0"
+  version = "~> 0.9.0"
 
   for_each = var.authentication.sasl_scram.users
 
